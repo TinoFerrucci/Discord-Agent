@@ -16,6 +16,11 @@ DISCORD_TOKEN: str = os.getenv("DISCORD_TOKEN", "")
 # Set to 0 to sync globally (takes up to 1 hour to propagate).
 GUILD_ID: int = int(os.getenv("GUILD_ID") or 0)
 
+# ─── Provider ─────────────────────────────────────────────────────────────────
+# Which AI backend to use: "ollama" (local/private) or "openrouter" (cloud).
+# Switch at runtime with /setprovider (admin only).
+PROVIDER: str = os.getenv("PROVIDER", "ollama")
+
 # ─── Ollama ───────────────────────────────────────────────────────────────────
 OLLAMA_BASE_URL: str = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 
@@ -25,6 +30,20 @@ DEFAULT_MODEL: str = os.getenv("DEFAULT_MODEL", "llama3.2")
 
 # Seconds before an Ollama request times out. Larger models may need 180-300s.
 REQUEST_TIMEOUT: int = int(os.getenv("REQUEST_TIMEOUT", 120))
+
+# ─── OpenRouter ───────────────────────────────────────────────────────────────
+# API key from https://openrouter.ai/keys
+OPENROUTER_API_KEY: str = os.getenv("OPENROUTER_API_KEY", "")
+
+# Default text model when provider=openrouter. Browse at https://openrouter.ai/models
+OPENROUTER_DEFAULT_MODEL: str = os.getenv("OPENROUTER_DEFAULT_MODEL", "openai/gpt-4o-mini")
+
+# Vision model for /describe-image when provider=openrouter
+OPENROUTER_VISION_MODEL: str = os.getenv("OPENROUTER_VISION_MODEL", "openai/gpt-4o")
+
+# Optional: shown on openrouter.ai usage rankings
+OPENROUTER_SITE_URL: str = os.getenv("OPENROUTER_SITE_URL", "")
+OPENROUTER_SITE_TITLE: str = os.getenv("OPENROUTER_SITE_TITLE", "Discord AI Bot")
 
 # ─── Conversation memory ──────────────────────────────────────────────────────
 # Maximum number of messages (user + assistant) kept per user in /chat.

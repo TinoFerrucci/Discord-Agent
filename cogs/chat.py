@@ -11,9 +11,8 @@ from discord import app_commands
 from discord.ext import commands
 
 import settings
-from utils.ollama_client import OllamaClient, OllamaError
-
-ollama = OllamaClient()
+from utils.ollama_client import OllamaError
+from utils.ai_client import get_client
 
 
 # ─── in-memory conversation store ─────────────────────────────────────────────
@@ -88,7 +87,7 @@ class Chat(commands.Cog):
         full_messages = [{"role": "system", "content": state["system"]}] + state["messages"]
 
         try:
-            response = await ollama.chat(full_messages)
+            response = await get_client().chat(full_messages)
             state["messages"].append({"role": "assistant", "content": response})
             _save()
 

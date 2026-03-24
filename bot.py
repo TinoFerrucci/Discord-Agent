@@ -25,6 +25,11 @@ class DiscordAgent(commands.Bot):
             self.tree.copy_global_to(guild=guild)
             synced = await self.tree.sync(guild=guild)
             print(f"  ✓ Synced {len(synced)} command(s) to guild {settings.GUILD_ID} (instant)")
+            # Wipe any global commands left over from a previous run without GUILD_ID.
+            # Without this, Discord shows both global + guild commands = duplicates.
+            self.tree.clear_commands(guild=None)
+            await self.tree.sync()
+            print("  ✓ Cleared global commands (no more duplicates)")
         else:
             synced = await self.tree.sync()
             print(f"  ✓ Synced {len(synced)} command(s) globally (may take up to 1 hour)")

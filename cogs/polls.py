@@ -10,9 +10,8 @@ from discord import app_commands
 from discord.ext import commands
 
 import settings
-from utils.ollama_client import OllamaClient, OllamaError
-
-ollama = OllamaClient()
+from utils.ollama_client import OllamaError
+from utils.ai_client import get_client
 
 # ─── data ─────────────────────────────────────────────────────────────────────
 # { poll_id: { question, options, votes, creator_id, creator_name,
@@ -176,7 +175,7 @@ class Polls(commands.Cog):
         else:
             # Ask the AI to generate 4 options
             try:
-                raw = await ollama.generate(
+                raw = await get_client().generate(
                     prompt=(
                         f'Create exactly 4 short, distinct answer options for this poll question: "{question}"\n\n'
                         "Output ONLY the 4 options, one per line, no labels, no blank lines, no explanations."

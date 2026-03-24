@@ -7,9 +7,8 @@ from discord import app_commands
 from discord.ext import commands
 
 import settings
-from utils.ollama_client import OllamaClient, OllamaError
-
-ollama = OllamaClient()
+from utils.ollama_client import OllamaError
+from utils.ai_client import get_client, get_vision_model
 
 
 # ─── shared helpers ───────────────────────────────────────────────────────────
@@ -40,7 +39,7 @@ async def _run(
     """Defer, call Ollama, and reply with an embed."""
     await interaction.response.defer(thinking=True)
     try:
-        response = await ollama.generate(prompt=prompt, system=system)
+        response = await get_client().generate(prompt=prompt, system=system)
         embed = _make_embed(title, response, color, footer=footer)
         await interaction.followup.send(embed=embed)
     except OllamaError as exc:
@@ -387,15 +386,15 @@ class AICommands(commands.Cog):
         await interaction.response.defer(thinking=True)
         prompt = question or "Describe this image in detail. Note objects, people, text, colors, and overall context."
         try:
-            response = await ollama.generate_with_image_url(prompt, image.url)
+            response = await get_client().generate_with_image_url(prompt, image.url)
             title = question[:60] + ("…" if question and len(question) > 60 else "") if question else "Image Description"
-            embed = _make_embed(f"🖼️ {title}", response, discord.Color.teal(), footer=f"Vision model: {settings.VISION_MODEL}")
+            embed = _make_embed(f"🖼️ {title}", response, discord.Color.teal(), footer=f"Vision model: {get_vision_model()}")
             embed.set_image(url=image.url)
             await interaction.followup.send(embed=embed)
         except OllamaError as exc:
             await interaction.followup.send(
                 f"⚠️ Ollama error: {exc}\n"
-                f"Make sure you have a vision model installed: `ollama pull {settings.VISION_MODEL}`",
+                f"Make sure you have a vision model available (`{get_vision_model()}`).",
                 ephemeral=True,
             )
         except Exception as exc:

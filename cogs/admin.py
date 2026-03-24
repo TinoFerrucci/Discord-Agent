@@ -10,9 +10,8 @@ from discord import app_commands
 from discord.ext import commands
 
 import settings
-from utils.ollama_client import OllamaClient, OllamaError
-
-ollama = OllamaClient()
+from utils.ollama_client import OllamaError
+from utils.ai_client import get_client
 
 
 # ─── help pages ───────────────────────────────────────────────────────────────
@@ -387,7 +386,7 @@ class Admin(commands.Cog):
     async def models(self, interaction: discord.Interaction) -> None:
         await interaction.response.defer(thinking=True)
         try:
-            model_list = await ollama.list_models()
+            model_list = await get_client().list_models()
         except OllamaError as exc:
             await interaction.followup.send(f"⚠️ {exc}", ephemeral=True)
             return
@@ -436,7 +435,7 @@ class Admin(commands.Cog):
 
         # Verify the model exists (gracefully skip if Ollama is unreachable)
         try:
-            available = await ollama.list_models()
+            available = await get_client().list_models()
             if available and model_name not in available:
                 names = "\n".join(f"• `{m}`" for m in available)
                 await interaction.followup.send(
@@ -454,6 +453,73 @@ class Admin(commands.Cog):
             "All subsequent commands will use the new model.",
             ephemeral=True,
         )
+
+    # ── /provider ─────────────────────────────────────────────────────────────
+    @app_commands.command(name="provider", description="Muestra el proveedor de IA activo (Ollama o OpenRouter)")
+    async def provider(self, interaction: discord.Interaction) -> None:
+        is_or = settings.PROVIDER == "openrouter"
+        embed = discord.Embed(
+            title="🔌 Proveedor Activo",
+            color=discord.Color.orange() if is_or else discord.Color.green(),
+        )
+        if is_or:
+            embed.description = (
+                f"**☁️ OpenRouter** (cloud)\n"
+                f"Modelo: `{settings.DEFAULT_MODEL}`\n"
+                f"API key: `{'configurada ✅' if settings.OPENROUTER_API_KEY else 'NO configurada ❌'}`"
+            )
+        else:
+            embed.description = (
+                f"**🦙 Ollama** (local)\n"
+                f"Modelo: `{settings.DEFAULT_MODEL}`\n"
+                f"URL: `{settings.OLLAMA_BASE_URL}`"
+            )
+        embed.set_footer(text="Usá /setprovider para cambiar (solo admins)")
+        await interaction.response.send_message(embed=embed)
+
+    # ── /setprovider ──────────────────────────────────────────────────────────
+    @app_commands.command(
+        name="setprovider",
+        description="Cambia el proveedor de IA entre Ollama y OpenRouter [Solo Admin]",
+    )
+    @app_commands.describe(provider="Proveedor a activar")
+    @app_commands.choices(provider=[
+        app_commands.Choice(name="🦙 Ollama  (local, privado)", value="ollama"),
+        app_commands.Choice(name="☁️ OpenRouter  (cloud, muchos modelos)", value="openrouter"),
+    ])
+    @app_commands.default_permissions(administrator=True)
+    async def setprovider(
+        self,
+        interaction: discord.Interaction,
+        provider: app_commands.Choice[str],
+    ) -> None:
+        old = settings.PROVIDER
+        settings.PROVIDER = provider.value
+
+        if provider.value == "openrouter":
+            if not settings.OPENROUTER_API_KEY:
+                settings.PROVIDER = old  # revert
+                await interaction.response.send_message(
+                    "❌ `OPENROUTER_API_KEY` no está configurada en el `.env`.\n"
+                    "Agregala y reiniciá el bot.",
+                    ephemeral=True,
+                )
+                return
+            settings.DEFAULT_MODEL = settings.OPENROUTER_DEFAULT_MODEL
+        else:
+            import os
+            settings.DEFAULT_MODEL = os.getenv("DEFAULT_MODEL", "llama3.2")
+
+        embed = discord.Embed(
+            title="🔌 Proveedor Cambiado",
+            description=(
+                f"`{old}` → **`{provider.value}`**\n"
+                f"Modelo activo: `{settings.DEFAULT_MODEL}`\n\n"
+                f"Todos los comandos ya usan el nuevo proveedor."
+            ),
+            color=discord.Color.orange() if provider.value == "openrouter" else discord.Color.green(),
+        )
+        await interaction.response.send_message(embed=embed, ephemeral=True)
 
     # ── /help ─────────────────────────────────────────────────────────────────
     @app_commands.command(name="help", description="Muestra todos los comandos disponibles con detalles")
