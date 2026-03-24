@@ -13,14 +13,29 @@ from utils.ai_client import get_client, get_vision_model
 
 # ─── shared helpers ───────────────────────────────────────────────────────────
 
+def _split_text(text: str, max_len: int) -> list[str]:
+    """Split text into chunks ≤ max_len chars, breaking on newlines when possible."""
+    if len(text) <= max_len:
+        return [text]
+    chunks: list[str] = []
+    while text:
+        if len(text) <= max_len:
+            chunks.append(text)
+            break
+        split_at = text.rfind("\n", 0, max_len)
+        if split_at == -1:
+            split_at = max_len
+        chunks.append(text[:split_at])
+        text = text[split_at:].lstrip("\n")
+    return chunks
+
+
 def _make_embed(
     title: str,
     description: str,
     color: discord.Color,
     footer: str | None = None,
 ) -> discord.Embed:
-    if len(description) > settings.MAX_RESPONSE_LENGTH:
-        description = description[: settings.MAX_RESPONSE_LENGTH] + "\n…*(truncated — response too long)*"
     embed = discord.Embed(title=title, description=description, color=color)
     if footer:
         embed.set_footer(text=footer)
@@ -36,12 +51,15 @@ async def _run(
     color: discord.Color,
     footer: str | None = None,
 ) -> None:
-    """Defer, call Ollama, and reply with an embed."""
+    """Defer, call AI client, and reply with one or more embeds."""
     await interaction.response.defer(thinking=True)
     try:
         response = await get_client().generate(prompt=prompt, system=system)
-        embed = _make_embed(title, response, color, footer=footer)
-        await interaction.followup.send(embed=embed)
+        chunks = _split_text(response, settings.MAX_RESPONSE_LENGTH)
+        for i, chunk in enumerate(chunks):
+            chunk_title = title if i == 0 else f"{title} *(cont.)*"
+            embed = _make_embed(chunk_title, chunk, color, footer=footer if i == len(chunks) - 1 else None)
+            await interaction.followup.send(embed=embed)
     except OllamaError as exc:
         await interaction.followup.send(f"⚠️ Ollama error: {exc}", ephemeral=True)
     except Exception as exc:

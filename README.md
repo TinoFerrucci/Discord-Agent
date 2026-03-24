@@ -3,6 +3,7 @@
 A feature-rich Discord bot that connects to **[Ollama](https://ollama.com)** (local, private) or **[OpenRouter](https://openrouter.ai)** (cloud, 300+ models) and exposes 30 slash commands — from code generation and translation to live polls and image analysis.
 
 > **100% local mode available** — run entirely on your machine with Ollama. No data leaves your server.
+> **Cloud mode available** — switch to OpenRouter at runtime with `/setprovider` for access to GPT-4o, Claude, Gemini, and 300+ more models.
 
 ---
 
@@ -144,10 +145,10 @@ ollama pull llava             # vision model (~4 GB) — needed for /describe-im
 uv run python main.py
 ```
 
-You should see:
+You should see something like this (varies by provider):
 
 ```
-Starting Discord Ollama Bot…
+Starting Discord AI Bot…
   ✓ Loaded cogs.ai_commands
   ✓ Loaded cogs.chat
   ✓ Loaded cogs.admin
@@ -156,7 +157,8 @@ Starting Discord Ollama Bot…
   ✓ Cleared global commands (no more duplicates)
 ────────────────────────────────────────────
   Bot ready  :  YourBot#1234  (ID 123456789)
-  Model      :  llama3.2
+  Provider   :  ollama  (or openrouter)
+  Model      :  llama3.2  (or openai/gpt-4o-mini)
   Ollama     :  http://localhost:11434
   Servers    :  1
 ────────────────────────────────────────────
@@ -226,8 +228,9 @@ All settings live in `.env` (copy from `.env.example`). They can also be overrid
 
 | Command | What it changes |
 |---------|-----------------|
-| `/setprovider` | Switch between Ollama and OpenRouter |
-| `/setmodel <name>` | Change the active model |
+| `/setprovider <provider>` | Switch between Ollama and OpenRouter — model syncs automatically |
+| `/setmodel <name>` | Change the active model for all users |
+| `/provider` | View the currently active provider, model, and API key status |
 
 ---
 
@@ -268,6 +271,10 @@ Any slash command
 ```
 
 Both clients implement the same interface (`generate`, `chat`, `generate_with_image_url`, `list_models`), so **all 30 commands work identically** regardless of provider.
+
+### Long response handling
+
+Responses are split into multiple Discord embeds automatically — no truncation. Each chunk is ≤ `MAX_RESPONSE_LENGTH` characters (default: `3900`, just under Discord's embed limit of `4096`). Continuation embeds are labeled `*(cont.)*` in the title.
 
 ---
 

@@ -17,13 +17,16 @@ from utils.ai_client import get_client
 # ─── help pages ───────────────────────────────────────────────────────────────
 
 def _page_overview() -> discord.Embed:
+    provider_label = "☁️ OpenRouter" if settings.PROVIDER == "openrouter" else "🦙 Ollama"
+    description = (
+        "Soporta **[Ollama](https://ollama.ai)** (local, privado) y "
+        "**[OpenRouter](https://openrouter.ai)** (cloud, 300+ modelos).\n"
+        "Cambiá de proveedor en vivo con `/setprovider` sin reiniciar el bot.\n\n"
+        "Seleccioná una categoría en el menú de abajo para ver cada comando en detalle."
+    )
     e = discord.Embed(
-        title="📚 Discord Ollama Bot — Referencia de Comandos",
-        description=(
-            "Toda la inferencia es **100% local** via [Ollama](https://ollama.ai) "
-            "— tus conversaciones nunca salen de tu máquina.\n\n"
-            "Seleccioná una categoría en el menú de abajo para ver cada comando en detalle."
-        ),
+        title="📚 Discord AI Bot — Referencia de Comandos",
+        description=description,
         color=discord.Color.blurple(),
     )
     e.add_field(
@@ -48,12 +51,12 @@ def _page_overview() -> discord.Embed:
         inline=True,
     )
     e.add_field(
-        name="⚙️ Admin & Info (6)",
-        value="`/ping` `/info` `/model`\n`/models` `/setmodel` `/help`",
+        name="⚙️ Admin & Info (8)",
+        value="`/ping` `/info` `/model` `/models`\n`/setmodel` `/provider` `/setprovider` `/help`",
         inline=True,
     )
     e.set_footer(
-        text=f"Modelo activo: {settings.DEFAULT_MODEL}  ·  Powered by Ollama  ·  Usá el menú ↓"
+        text=f"Modelo activo: {settings.DEFAULT_MODEL}  ·  Proveedor: {provider_label}  ·  Usá el menú ↓"
     )
     return e
 
@@ -229,7 +232,7 @@ def _page_polls() -> discord.Embed:
 def _page_admin() -> discord.Embed:
     e = discord.Embed(
         title="⚙️ Admin & Info",
-        description="Comandos de información del bot y gestión del modelo de Ollama.",
+        description="Comandos de información del bot, gestión de modelos y cambio de proveedor de IA.",
         color=discord.Color.teal(),
     )
     e.add_field(
@@ -240,7 +243,7 @@ def _page_admin() -> discord.Embed:
             "🟢 < 100 ms · 🟡 < 250 ms · 🔴 ≥ 250 ms\n\n"
 
             "**`/info`**\n"
-            "Muestra: modelo activo, URL de Ollama, uptime, versión de Python, versión de discord.py y cantidad de servidores.\n\n"
+            "Muestra: modelo activo, proveedor, URL de Ollama, uptime, versión de Python, discord.py y cantidad de servidores.\n\n"
 
             "**`/help`**\n"
             "Este menú de ayuda interactivo."
@@ -251,18 +254,31 @@ def _page_admin() -> discord.Embed:
         name="Gestión de Modelos",
         value=(
             "**`/model`**\n"
-            "Muestra el modelo de Ollama activo que usan todos los comandos.\n\n"
+            "Muestra el modelo activo que usan todos los comandos.\n\n"
 
             "**`/models`**\n"
-            "Lista todos los modelos instalados en tu instancia de Ollama.\n"
-            "El modelo activo aparece marcado con ✅.\n"
-            "→ Si no tenés ninguno: `ollama pull llama3.2`\n\n"
+            "Lista los modelos disponibles en el proveedor activo.\n"
+            "• **Ollama:** modelos instalados localmente (marcado con ✅ el activo)\n"
+            "• **OpenRouter:** todos los modelos disponibles en la API\n\n"
 
-            "**`/setmodel`** `<nombre_del_modelo>` *(requiere permiso Administrador)*\n"
+            "**`/setmodel`** `<nombre_del_modelo>` *(requiere Administrador)*\n"
             "Cambia el modelo activo para todos los usuarios de forma inmediata.\n"
-            "El bot verifica que el modelo exista antes de hacer el cambio.\n"
-            "→ Modelos populares: `llama3.2` · `mistral` · `phi4` · `gemma3` · `deepseek-r1`\n"
-            "→ Para visión: `llava` · `llama3.2-vision` · `moondream`"
+            "→ Ollama: `llama3.2` · `mistral` · `phi4` · `gemma3` · `deepseek-r1`\n"
+            "→ OpenRouter: `openai/gpt-4o-mini` · `anthropic/claude-3.5-sonnet` · `google/gemini-flash-1.5`"
+        ),
+        inline=False,
+    )
+    e.add_field(
+        name="Gestión de Proveedor",
+        value=(
+            "**`/provider`**\n"
+            "Muestra el proveedor de IA activo (Ollama o OpenRouter), el modelo en uso y estado de la API key.\n\n"
+
+            "**`/setprovider`** `<proveedor>` *(requiere Administrador)*\n"
+            "Cambia el proveedor de IA en vivo, sin reiniciar el bot.\n"
+            "• `🦙 Ollama` — inferencia local y privada, sin internet\n"
+            "• `☁️ OpenRouter` — cloud, 300+ modelos (requiere `OPENROUTER_API_KEY` en `.env`)\n"
+            "Al cambiar, el modelo activo se sincroniza automáticamente."
         ),
         inline=False,
     )

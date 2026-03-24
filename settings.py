@@ -45,6 +45,11 @@ OPENROUTER_VISION_MODEL: str = os.getenv("OPENROUTER_VISION_MODEL", "openai/gpt-
 OPENROUTER_SITE_URL: str = os.getenv("OPENROUTER_SITE_URL", "")
 OPENROUTER_SITE_TITLE: str = os.getenv("OPENROUTER_SITE_TITLE", "Discord AI Bot")
 
+# Sync DEFAULT_MODEL to the active provider on startup so every client uses the
+# correct model name without requiring a manual /setprovider call.
+if PROVIDER == "openrouter" and OPENROUTER_DEFAULT_MODEL:
+    DEFAULT_MODEL = OPENROUTER_DEFAULT_MODEL
+
 # ─── Conversation memory ──────────────────────────────────────────────────────
 # Maximum number of messages (user + assistant) kept per user in /chat.
 MAX_HISTORY: int = 20
@@ -55,7 +60,7 @@ HISTORY_FILE: str = "data/history.json"
 # ─── Discord output ───────────────────────────────────────────────────────────
 # Responses longer than this are split into multiple messages.
 # Discord's hard limit is 4096 for embed descriptions; 2000 for plain messages.
-MAX_RESPONSE_LENGTH: int = 1900
+MAX_RESPONSE_LENGTH: int = 3900 
 
 # ─── Vision ───────────────────────────────────────────────────────────────────
 # Model used for /describe-image. Must support multimodal input.
